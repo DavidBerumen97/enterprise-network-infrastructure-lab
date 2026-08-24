@@ -1,0 +1,50 @@
+! ==========================================
+! Layer 2 Configuration for {{ switch.name }}
+! ==========================================
+vlan 10
+ name MGMT
+vlan 20
+ name DATA_CORP
+vlan 30
+ name SERVERS
+vlan 40
+ name VOIP
+vlan 99
+ name NATIVE
+exit
+
+spanning-tree mode rapid-pvst
+{% if switch.stp_priority %}
+spanning-tree vlan 10,20 priority {{ switch.stp_priority.vlan_10_20 }}
+spanning-tree vlan 30,40 priority {{ switch.stp_priority.vlan_30_40 }}
+{% endif %}
+
+{% for ec in switch.etherchannels %}
+interface range {{ ec.interfaces | join(', ') }}
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 99
+ channel-group {{ ec.group }} mode {{ ec.mode }}
+ no shutdown
+exit
+{% endfor %}
+
+{% for trunk in switch.trunks %}
+interface {{ trunk.interface }}
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan {{ trunk.native_vlan }}
+ switchport trunk allowed vlan {{ trunk.allowed_vlans }}
+ no shutdown
+exit
+{% endfor %}
+
+{% for port in switch.access_ports %}
+interface {{ port.interface }}
+ description {{ port.description }}
+ switchport mode access
+ switchport access vlan {{ port.vlan }}
+ spanning-tree portfast
+ no shutdown
+exit
+{% endfor %}

@@ -1,0 +1,112 @@
+---
+switches:
+  - name: DSW-01
+    mgmt_ip: 10.10.10.2
+    stp_priority:
+      vlan_10_20: 4096
+      vlan_30_40: 8192
+    trunks:
+      - interface: Port-channel1
+        native_vlan: 99
+        allowed_vlans: "10,20,30,40"
+      - interface: Port-channel12
+        native_vlan: 99
+        allowed_vlans: "10,20,30,40"
+      - interface: Port-channel14
+        native_vlan: 99
+        allowed_vlans: "10,20,30,40"
+    etherchannels:
+      - group: 1
+        interfaces: ["GigabitEthernet1/0", "GigabitEthernet1/1"]
+        mode: active
+      - group: 12
+        interfaces: ["GigabitEthernet0/2", "GigabitEthernet0/3"]
+        mode: active
+      - group: 14
+        interfaces: ["GigabitEthernet1/2", "GigabitEthernet1/3"]
+        mode: active
+    access_ports: []
+
+  - name: DSW-02
+    mgmt_ip: 10.10.10.3
+    stp_priority:
+      vlan_10_20: 8192
+      vlan_30_40: 4096
+    trunks:
+      - interface: Port-channel1
+        native_vlan: 99
+        allowed_vlans: "10,20,30,40"
+      - interface: Port-channel23
+        native_vlan: 99
+        allowed_vlans: "10,20,30,40"
+      - interface: Port-channel24
+        native_vlan: 99
+        allowed_vlans: "10,20,30,40"
+    etherchannels:
+      - group: 1
+        interfaces: ["GigabitEthernet1/0", "GigabitEthernet1/1"]
+        mode: active
+      - group: 23
+        interfaces: ["GigabitEthernet1/2", "GigabitEthernet1/3"]
+        mode: active
+      - group: 24
+        interfaces: ["GigabitEthernet0/2", "GigabitEthernet0/3"]
+        mode: active
+    access_ports: []
+
+  - name: ASW-01
+    mgmt_ip: 10.10.10.4
+    trunks:
+      - interface: Port-channel12
+        native_vlan: 99
+        allowed_vlans: "10,20,30,40"
+      - interface: Port-channel23
+        native_vlan: 99
+        allowed_vlans: "10,20,30,40"
+      - interface: Port-channel34
+        native_vlan: 99
+        allowed_vlans: "10,20,30,40"
+    etherchannels:
+      - group: 12
+        interfaces: ["GigabitEthernet0/2", "GigabitEthernet0/3"]
+        mode: active
+      - group: 23
+        interfaces: ["GigabitEthernet1/2", "GigabitEthernet1/3"]
+        mode: active
+      - group: 34
+        interfaces: ["GigabitEthernet0/0", "GigabitEthernet0/1"]
+        mode: active
+    access_ports:
+      - interface: GigabitEthernet2/0
+        vlan: 10
+        description: "AUTO-MGMT-NODE"
+      - interface: GigabitEthernet2/1
+        vlan: 20
+        description: "PC-DATA-CLIENT"
+
+  - name: ASW-02
+    mgmt_ip: 10.10.10.5
+    trunks:
+      - interface: Port-channel14
+        native_vlan: 99
+        allowed_vlans: "10,20,30,40"
+      - interface: Port-channel24
+        native_vlan: 99
+        allowed_vlans: "10,20,30,40"
+      - interface: Port-channel34
+        native_vlan: 99
+        allowed_vlans: "10,20,30,40"
+    etherchannels:
+      - group: 14
+        interfaces: ["GigabitEthernet1/2", "GigabitEthernet1/3"]
+        mode: active
+      - group: 24
+        interfaces: ["GigabitEthernet0/2", "GigabitEthernet0/3"]
+        mode: active
+      - group: 34
+        interfaces: ["GigabitEthernet0/0", "GigabitEthernet0/1"]
+        mode: active
+    access_ports:
+      - interface: GigabitEthernet2/0
+        vlan: 30
+        description: "SRV-DMZ-SERVER"
