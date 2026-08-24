@@ -27,6 +27,7 @@ with open(DATA_FILE,"r") as fileconf:
     data = yaml.safe_load(fileconf)
 
 
+# Find variables switches
 if not data or "switches" not in data:
     print(f"!!! ERROR: YAML file is empty or do not have key word 'switches'.")
     print(f"!!! Content: {data}")
@@ -36,7 +37,7 @@ switches = data["switches"]
 print(f"*** Have found {len(switches)} switches config.\n")
 
 
-
+# Read and write configurations
 env =  Environment(loader=FileSystemLoader(TEMPLATE_DIR),trim_blocks=True,lstrip_blocks=True)
 template = env.get_template("layer2.j2")
 
