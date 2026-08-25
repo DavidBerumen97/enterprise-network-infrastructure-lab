@@ -247,13 +247,12 @@ routers:
       subnet_mask: 255.255.255.252
       description: "DOWNLINK-TO-DSW-02-G0/1"
     - name: GigabitEthernet0/2
-      ip_address: 203.0.113.2
-      subnet_mask: 255.255.255.248
+      ip_address: dhcp
       description: "WAN-INTERNET-EDGE"
     static_routes:
       - network: 0.0.0.0
         mask: 0.0.0.0
-        next_hop: GigabitEthernet0/2
+        next_hop: dhcp
         name: "DEFAULT-ROUTE-IPS"
     ospf:
       process_id: 1
@@ -266,4 +265,17 @@ routers:
           wildcard: 0.0.0.3
           area: 0
       default_information_originate: true
-
+    nat:
+      inside_interfaces:
+        - GigabitEthernet0/0
+        - GigabitEthernet0/1
+      outside_interfaces:
+        - GigabitEthernet0/2
+      acl_name: ACL-NAT-PERMIT
+      networks_permited:
+        - name: Vlan_20
+          permit_network: 10.10.20.0
+          permit_wildcard: 0.0.0.255
+        - name: vlan_30
+          permit_network: 10.10.30.0
+          permit_wildcard: 0.0.0.255

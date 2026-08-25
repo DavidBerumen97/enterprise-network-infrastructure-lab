@@ -17,14 +17,15 @@ exit
 {% endfor %}
 {% endif %}
 
-
-
-
 {% if device.interfaces %}
 {% for int in device.interfaces %}
 interface {{ int.name }}
  description {{ int.description }}
+ {% if int.ip_address == dhcp %}
+ ip address int.ip_address
+ {% else %}
  ip address {{ int.ip_address }} {{ int.subnet_mask }}
+ {% endif %}
  no shutdown
 exit
 {% endfor %}
@@ -69,4 +70,27 @@ router ospf {{ device.ospf.process_id }}
  default-information originate always
  {% endif %}
 exit
+{% endif %}
+
+{% if device.nat %}
+{% for interf in device.nat.inside_interfaces %}
+interface {{ interf }}
+ ip nat inside
+exit
+{% endfor %}
+
+{% for interf in device.nat.outside_interfaces %}
+interface {{ interf }}
+ ip nat outside
+exit
+{% endfor %}
+
+ip access-list standard {{ device.nat.acl_name }}
+{% for net in device.nat.networks_permited %}
+ permit {{ net.permit_network }} {{ net.permit_wildcard }}
+{% endfor %}
+exit
+
+ip nat inside source list {{ device.nat.acl_name }} interface {{ device.nat.outside_interfaces[0] }} overload
+
 {% endif %}
