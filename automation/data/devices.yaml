@@ -2,6 +2,7 @@
 switches:
   - name: DSW-01
     mgmt_ip: 10.10.10.2
+    routing: true 
     stp_priority:
       vlan_10_20: 4096
       vlan_30_40: 8192
@@ -42,6 +43,7 @@ switches:
       - vlan: 20
         ip: 10.10.20.2
         mask: 255.255.255.0
+        helper_address: 10.10.30.50
         hsrp_group: 20
         hsrp_vip: 10.10.20.1
         hsrp_priority: 110
@@ -56,6 +58,7 @@ switches:
       - vlan: 40
         ip: 10.10.40.2
         mask: 255.255.255.0
+        helper_address: 10.10.30.50
         hsrp_group: 40
         hsrp_vip: 10.10.40.1
         hsrp_priority: 100
@@ -88,6 +91,7 @@ switches:
 
   - name: DSW-02
     mgmt_ip: 10.10.10.3
+    routing: true 
     stp_priority:
       vlan_10_20: 8192
       vlan_30_40: 4096
@@ -128,6 +132,7 @@ switches:
       - vlan: 20
         ip: 10.10.20.3
         mask: 255.255.255.0
+        helper_address: 10.10.30.50
         hsrp_group: 20
         hsrp_vip: 10.10.20.1
         hsrp_priority: 100
@@ -142,6 +147,7 @@ switches:
       - vlan: 40
         ip: 10.10.40.3
         mask: 255.255.255.0
+        helper_address: 10.10.30.50
         hsrp_group: 40
         hsrp_vip: 10.10.40.1
         hsrp_priority: 110
@@ -244,6 +250,11 @@ routers:
       ip_address: 203.0.113.2
       subnet_mask: 255.255.255.248
       description: "WAN-INTERNET-EDGE"
+    static_routes:
+      - network: 0.0.0.0
+        mask: 0.0.0.0
+        next_hop: GigabitEthernet0/2
+        name: "DEFAULT-ROUTE-IPS"
     ospf:
       process_id: 1
       router_id: 3.3.3.3

@@ -4,6 +4,9 @@
 ip routing
 
 {% if device.routed_interfaces %}
+{% if device.routing %}
+ip routing
+{% endif %}
 {% for r_int in device.routed_interfaces %}
 interface {{ r_int.interface }}
  description {{ r_int.description }}
@@ -13,6 +16,9 @@ interface {{ r_int.interface }}
 exit
 {% endfor %}
 {% endif %}
+
+
+
 
 {% if device.interfaces %}
 {% for int in device.interfaces %}
@@ -28,6 +34,9 @@ exit
 {% for svi in device.svis %}
 interface Vlan{{ svi.vlan }}
  ip address {{ svi.ip }} {{ svi.mask }}
+ {% if svi.helper_address %}
+ ip helper-address {{ svi.helper_address }}
+ {% endif %}
  standby version 2
  standby {{ svi.hsrp_group }} ip {{ svi.hsrp_vip }}
  standby {{ svi.hsrp_group }} priority {{ svi.hsrp_priority }}
@@ -36,6 +45,12 @@ interface Vlan{{ svi.vlan }}
  {% endif %}
  no shutdown
 exit
+{% endfor %}
+{% endif %}
+
+{% if device.static_routes %}
+{% for route in device.static_routes %}
+ip route {{ route.network }} {{ route.mask }} {{ route.next_hop }}
 {% endfor %}
 {% endif %}
 

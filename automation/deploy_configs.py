@@ -1,5 +1,7 @@
 import os
 import yaml
+import sys
+import argparse
 from netmiko import ConnectHandler
 from netmiko.exceptions import NetmikoTimeoutException, NetmikoAuthenticationException
 
@@ -13,114 +15,121 @@ CONFIG_DIR_L3= os.path.join(BASE_DIR,"configs","layer3")
 # Credentials
 SSH_USER = "admin"
 SSH_PASSWORD = "AdminPass123!"
+ENABLE_PASS = "Cisco123!"
 
 # Inventory
-with open(DATA_FILE,"r") as file:
-    data = yaml.safe_load(file)
+def load_invetory():
+    if not os.path.exists(DATA_FILE):
+        print(f"!!!ERROR: {DATA_FILE} NOT FOUND IT")
+        sys.exit(1)
+    with open(DATA_FILE,"r") as file:
+        data = yaml.safe_load(file)
+    return data
 
-#Switches configuration    
-for switch in data.get("switches",[]):
-    name = switch["name"]
-    ip = switch["mgmt_ip"]
-    configuration_file_l2 = os.path.join(CONFIG_DIR_L2, f"{name}_L2.cfg")
-    configuration_file_l3 = None
-
-    if not os.path.exists(configuration_file_l2):
-        print(f"!!! File configuration {name} not found on {configuration_file_l2}")
-        continue
-
+# send and write configurations
+def deploy_device(name,ip,config_files):
+    print("\n"+"="*45)
+    print(f"Connecting to {name} / {ip} ...")
 
     device_paramaters = {
         "device_type":"cisco_ios",
         "host":ip,
         "username":SSH_USER,
         "password":SSH_PASSWORD,
-        "secret":"Cisco123!",
+        "secret":ENABLE_PASS,
         "timeout":30
     }
 
-    if "svis" in switch or "routed_interfaces":
+    try:
+        connection = ConnectHandler(**device_paramaters)
+        connection.enable()
+        print(f"SSH connection succesfull {name}")
+
+        for label,cfg_path in config_files:
+            if not os.path.exists(cfg_path):
+                print(f"!!!FILE {label} do not foung on: {cfg_path}")
+                continue
+
+            with open(cfg_path,"r") as f:
+                configuration_lines = [line.strip() for line in f if line.strip() and not line.startswith("!")]
+
+            if configuration_lines:
+                print(f"Applying {len(configuration_lines)} configuration on {label}...")
+                connection.send_config_set(configuration_lines)
+        # save on device
+        connection.save_config()
+        print(f"!!! Confiuration applied and written on device {name}.")
+
+        connection.disconnect()
+    except NetmikoTimeoutException:
+        print(f"!!! ERROR timeout on device {name} / {ip}")
+    except NetmikoAuthenticationException:
+        print(f"!!!ERROR Authentication on device {name} / {ip}")
+    except Exception as e:
+        print(f"!!!ERROR unexpected on {name} / {ip}: {e}")
+
+# main function
+def main():
+    data = load_invetory()
+    switches = data.get("switches",[])
+    routers = data.get("routers",[])
+
+    all_names = [sw["name"] for sw in switches] + [rtr["name"] for rtr in routers]
+
+    parser = argparse.ArgumentParser(description="Select one or all devices on network")
+    parser.add_argument("-d","--device",help="Device name or 'all'",default=None)
+    args = parser.parse_args()
+
+    target = args.device
+
+    if not target:
+        print("\n"+"="*45)
+        print(f"Available devices {', '.join(all_names)}")
+        print("Write all to deply all devices configs.\n")
+        target = input("Select option: ").strip()
+
+    is_all = target.lower()=="all"
+
+    for sw in switches:
+        name = sw["name"]
+        ip = sw["mgmt_ip"]
+
+        if not is_all and name.lower() != target.lower():
+            continue
+
+        configs_to_apply = []
+
+        l2_path = os.path.join(CONFIG_DIR_L2,f"{name}_L2.cfg")
+        if os.path.exists(l2_path):
+            configs_to_apply.append(("Layer 2",l2_path))
+
+        if sw.get("svis") or sw.get("routed_interfaces"):
+            l3_path = os.path.join(CONFIG_DIR_L3,f"{name}_L3.cfg")
+            if os.path.exists(l3_path):
+                configs_to_apply.append(("Layer 3",l3_path))
+
+        deploy_device(name,ip,configs_to_apply)
+
+    for rtr in routers:
+        name = rtr["name"]
+        ip = rtr["mgmt_ip"]
+
+        if not is_all and name.lower() != target.lower():
+            continue
+
+        configs_to_apply = []
         l3_path = os.path.join(CONFIG_DIR_L3,f"{name}_L3.cfg")
         if os.path.exists(l3_path):
-            configuration_file_l3 = l3_path
+            configs_to_apply.append(("Layer 3",l3_path))
 
-    print("\n" + "="*50)
-    print(f"*** Connecting to {name} ({ip})")
+        deploy_device(name,ip,configs_to_apply)
 
-    try:
-        connection = ConnectHandler(**device_paramaters)
-        connection.enable()
-        print(f"SSH connection succesfull {name}")
+    if not is_all and target.lower() not in [n.lower() for n in all_names]:
+        print(f"\n!!! Device {target} not found it.")
 
-        with open(configuration_file_l2,"r") as f:
-            configuration_lines_l2 = [line.strip() for line in f if line.strip() and not line.startswith("!")]
-
-        print(f"Applying {len(configuration_lines_l2)} Layer 2 configuration...")
-        connection.send_config_set(configuration_lines_l2)
-
-        if configuration_file_l3:
-            with open(configuration_file_l3,"r") as f3:
-                configuration_l3_lines = [line.strip() for line in f3 if line.strip() and not line.startswith("!")]
-            print(f"Applying {len(configuration_l3_lines)} Layer 3 configuration...")
-            connection.send_config_set(configuration_l3_lines)
-
-        # save on device
-        connection.save_config()
-        print(f"!!! Confiuration applied and written on device {name}.")
-
-        connection.disconnect()
-    except NetmikoTimeoutException:
-        print(f"!!! ERROR timeout on device {name} / {ip}")
-    except NetmikoAuthenticationException:
-        print(f"!!!ERROR Authentication on device {name} / {ip}")
-    except Exception as e:
-        print(f"!!!ERROR unexpected on {name} / {ip}: {e}")
+    print("!!!Process complete")    
 
 
-#Routers configuration
-for rtr in data.get("routers",[]):
-    name = rtr["name"]
-    ip = rtr["mgmt_ip"]
-    configuration_file = os.path.join(CONFIG_DIR_L3, f"{name}_L3.cfg")
 
-    if not os.path.exists(configuration_file):
-        print(f"!!! File configuration {name} not found on {configuration_file}")
-        continue
-
-    print("\n" + "="*50)
-    print(f"*** Connecting to {name} ({ip})")
-
-    device_paramaters = {
-        "device_type":"cisco_ios",
-        "host":ip,
-        "username":SSH_USER,
-        "password":SSH_PASSWORD,
-        "secret":"Cisco123!",
-        "timeout":30
-    }
-
-    try:
-        connection = ConnectHandler(**device_paramaters)
-        connection.enable()
-        print(f"SSH connection succesfull {name}")
-
-        with open(configuration_file,"r") as f:
-            configuration_lines = [line.strip() for line in f if line.strip() and not line.startswith("!")]
-
-        print(f"Applying {len(configuration_lines)} Layer 3 configuration...")
-        output = connection.send_config_set(configuration_lines)
-
-        # save on device
-        connection.save_config()
-        print(f"!!! Confiuration applied and written on device {name}.")
-
-        connection.disconnect()
-    except NetmikoTimeoutException:
-        print(f"!!! ERROR timeout on device {name} / {ip}")
-    except NetmikoAuthenticationException:
-        print(f"!!!ERROR Authentication on device {name} / {ip}")
-    except Exception as e:
-        print(f"!!!ERROR unexpected on {name} / {ip}: {e}")
-
-
-print("Deploy finished.")
+if __name__ == "__main__":
+    main()
