@@ -26,6 +26,65 @@ switches:
         interfaces: ["GigabitEthernet1/2", "GigabitEthernet1/3"]
         mode: active
     access_ports: []
+    routed_interfaces:
+      - interface: GigabitEthernet0/0
+        ip_address: 10.0.0.2
+        subnet_mask: 255.255.255.252
+        description: "UPLINK-TO-EDGE-RTR-G0/0"
+    svis:
+      - vlan: 10
+        ip: 10.10.10.2
+        mask: 255.255.255.0
+        hsrp_group: 10
+        hsrp_vip: 10.10.10.1
+        hsrp_priority: 110
+        preempt: true
+      - vlan: 20
+        ip: 10.10.20.2
+        mask: 255.255.255.0
+        hsrp_group: 20
+        hsrp_vip: 10.10.20.1
+        hsrp_priority: 110
+        preempt: true
+      - vlan: 30
+        ip: 10.10.30.2
+        mask: 255.255.255.0
+        hsrp_group: 30
+        hsrp_vip: 10.10.30.1
+        hsrp_priority: 100
+        preempt: true
+      - vlan: 40
+        ip: 10.10.40.2
+        mask: 255.255.255.0
+        hsrp_group: 40
+        hsrp_vip: 10.10.40.1
+        hsrp_priority: 100
+        preempt: true
+    ospf:
+      process_id: 1
+      router_id: 1.1.1.1
+      networks:
+        - ip: 10.0.0.0
+          wildcard: 0.0.0.3
+          area: 0
+        - ip: 10.10.10.0
+          wildcard: 0.0.0.255
+          area: 0
+        - ip: 10.10.20.0
+          wildcard: 0.0.0.255
+          area: 0
+        - ip: 10.10.30.0
+          wildcard: 0.0.0.255
+          area: 0
+        - ip: 10.10.40.0
+          wildcard: 0.0.0.255
+          area: 0
+      passive-interfaces:
+        - Vlan10
+        - Vlan20
+        - Vlan30
+        - Vlan40
+        
 
   - name: DSW-02
     mgmt_ip: 10.10.10.3
@@ -53,6 +112,64 @@ switches:
         interfaces: ["GigabitEthernet0/2", "GigabitEthernet0/3"]
         mode: active
     access_ports: []
+    routed_interfaces:
+      - interface: GigabitEthernet0/1
+        ip_address: 10.0.0.6
+        subnet_mask: 255.255.255.252
+        description: "UPLINK-TO-EDGE-RTR-G0/1"
+    svis:
+      - vlan: 10
+        ip: 10.10.10.3
+        mask: 255.255.255.0
+        hsrp_group: 10
+        hsrp_vip: 10.10.10.1
+        hsrp_priority: 100
+        preempt: true
+      - vlan: 20
+        ip: 10.10.20.3
+        mask: 255.255.255.0
+        hsrp_group: 20
+        hsrp_vip: 10.10.20.1
+        hsrp_priority: 100
+        preempt: true
+      - vlan: 30
+        ip: 10.10.30.3
+        mask: 255.255.255.0
+        hsrp_group: 30
+        hsrp_vip: 10.10.30.1
+        hsrp_priority: 110
+        preempt: true
+      - vlan: 40
+        ip: 10.10.40.3
+        mask: 255.255.255.0
+        hsrp_group: 40
+        hsrp_vip: 10.10.40.1
+        hsrp_priority: 110
+        preempt: true
+    ospf:
+      process_id: 1
+      router_id: 2.2.2.2
+      networks:
+        - ip: 10.0.0.4
+          wildcard: 0.0.0.3
+          area: 0
+        - ip: 10.10.10.0
+          wildcard: 0.0.0.255
+          area: 0
+        - ip: 10.10.20.0
+          wildcard: 0.0.0.255
+          area: 0
+        - ip: 10.10.30.0
+          wildcard: 0.0.0.255
+          area: 0
+        - ip: 10.10.40.0
+          wildcard: 0.0.0.255
+          area: 0
+      passive-interfaces:
+        - Vlan10
+        - Vlan20
+        - Vlan30
+        - Vlan40
 
   - name: ASW-01
     mgmt_ip: 10.10.10.4
@@ -110,3 +227,32 @@ switches:
       - interface: GigabitEthernet2/0
         vlan: 30
         description: "SRV-DMZ-SERVER"
+
+routers:
+  - name: EDGE-RTR
+    mgmt_ip: 10.10.10.254
+    interfaces:
+    - name: GigabitEthernet0/0
+      ip_address: 10.0.0.1
+      subnet_mask: 255.255.255.252
+      description: "DOWNLINK-TO-DWS-01-G0/0"
+    - name: GigabitEthernet0/1
+      ip_address: 10.0.0.5
+      subnet_mask: 255.255.255.252
+      description: "DOWNLINK-TO-DSW-02-G0/1"
+    - name: GigabitEthernet0/2
+      ip_address: 203.0.113.2
+      subnet_mask: 255.255.255.248
+      description: "WAN-INTERNET-EDGE"
+    ospf:
+      process_id: 1
+      router_id: 3.3.3.3
+      networks:
+        - ip: 10.0.0.0
+          wildcard: 0.0.0.3
+          area: 0
+        - ip: 10.0.0.4
+          wildcard: 0.0.0.3
+          area: 0
+      default_information_originate: true
+

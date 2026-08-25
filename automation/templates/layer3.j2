@@ -1,0 +1,57 @@
+! ===================================================
+! Layer 3, HSRP and OSPF Configuration for {{ device.name }}
+! ===================================================
+ip routing
+
+{% if device.routed_interfaces %}
+{% for r_int in device.routed_interfaces %}
+interface {{ r_int.interface }}
+ description {{ r_int.description }}
+ no switchport
+ ip address {{ r_int.ip_address }} {{ r_int.subnet_mask }}
+ no shutdown
+exit
+{% endfor %}
+{% endif %}
+
+{% if device.interfaces %}
+{% for int in device.interfaces %}
+interface {{ int.name }}
+ description {{ int.description }}
+ ip address {{ int.ip_address }} {{ int.subnet_mask }}
+ no shutdown
+exit
+{% endfor %}
+{% endif %}
+
+{% if device.svis %}
+{% for svi in device.svis %}
+interface Vlan{{ svi.vlan }}
+ ip address {{ svi.ip }} {{ svi.mask }}
+ standby version 2
+ standby {{ svi.hsrp_group }} ip {{ svi.hsrp_vip }}
+ standby {{ svi.hsrp_group }} priority {{ svi.hsrp_priority }}
+ {% if svi.preempt %}
+ standby {{ svi.hsrp_group }} preempt
+ {% endif %}
+ no shutdown
+exit
+{% endfor %}
+{% endif %}
+
+{% if device.ospf %}
+router ospf {{ device.ospf.process_id }}
+ router-id {{ device.ospf.router_id }}
+ {% for net in device.ospf.networks %}
+ network {{ net.ip }} {{ net.wildcard }} area {{ net.area }}
+ {% endfor %}
+ {% if device.ospf.passive_interfaces %}
+ {% for p_int in device.ospf.passive_interfaces %}
+ passive-interface {{ p_int }}
+ {% endfor %}
+ {% endif %}
+ {% if device.ospf.default_information_originate %}
+ default-information originate always
+ {% endif %}
+exit
+{% endif %}
