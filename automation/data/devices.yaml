@@ -179,16 +179,22 @@ switches:
 
   - name: ASW-01
     mgmt_ip: 10.10.10.4
+    dhcp_snooping:
+      enabled: true 
+      vlans: "10,20,30,40"
     trunks:
       - interface: Port-channel12
         native_vlan: 99
         allowed_vlans: "10,20,30,40"
+        dhcp_snooping_trust: true
       - interface: Port-channel23
         native_vlan: 99
         allowed_vlans: "10,20,30,40"
+        dhcp_snooping_trust: true
       - interface: Port-channel34
         native_vlan: 99
         allowed_vlans: "10,20,30,40"
+        dhcp_snooping_trust: true
     etherchannels:
       - group: 12
         interfaces: ["GigabitEthernet0/2", "GigabitEthernet0/3"]
@@ -206,19 +212,30 @@ switches:
       - interface: GigabitEthernet2/1
         vlan: 20
         description: "PC-DATA-CLIENT"
+        port_security:
+          enabled: true
+          max_address_mac: 1
+          violation: restrict
+
 
   - name: ASW-02
     mgmt_ip: 10.10.10.5
+    dhcp_snooping:
+      enabled: true 
+      vlans: "10,20,30,40"
     trunks:
       - interface: Port-channel14
         native_vlan: 99
         allowed_vlans: "10,20,30,40"
+        dhcp_snooping_trust: true
       - interface: Port-channel24
         native_vlan: 99
         allowed_vlans: "10,20,30,40"
+        dhcp_snooping_trust: true
       - interface: Port-channel34
         native_vlan: 99
         allowed_vlans: "10,20,30,40"
+        dhcp_snooping_trust: true
     etherchannels:
       - group: 14
         interfaces: ["GigabitEthernet1/2", "GigabitEthernet1/3"]
@@ -233,49 +250,56 @@ switches:
       - interface: GigabitEthernet2/0
         vlan: 30
         description: "SRV-DMZ-SERVER"
-
+        dhcp_snooping_trust: true
+        
 routers:
-  - name: EDGE-RTR
+  - name: FortiGate-Edge
     mgmt_ip: 10.10.10.254
-    interfaces:
-    - name: GigabitEthernet0/0
-      ip_address: 10.0.0.1
-      subnet_mask: 255.255.255.252
-      description: "DOWNLINK-TO-DWS-01-G0/0"
-    - name: GigabitEthernet0/1
-      ip_address: 10.0.0.5
-      subnet_mask: 255.255.255.252
-      description: "DOWNLINK-TO-DSW-02-G0/1"
-    - name: GigabitEthernet0/2
-      ip_address: dhcp
-      description: "WAN-INTERNET-EDGE"
-    static_routes:
-      - network: 0.0.0.0
-        mask: 0.0.0.0
-        next_hop: dhcp
-        name: "DEFAULT-ROUTE-IPS"
-    ospf:
-      process_id: 1
-      router_id: 3.3.3.3
-      networks:
-        - ip: 10.0.0.0
-          wildcard: 0.0.0.3
-          area: 0
-        - ip: 10.0.0.4
-          wildcard: 0.0.0.3
-          area: 0
-      default_information_originate: true
-    nat:
-      inside_interfaces:
-        - GigabitEthernet0/0
-        - GigabitEthernet0/1
-      outside_interfaces:
-        - GigabitEthernet0/2
-      acl_name: ACL-NAT-PERMIT
-      networks_permited:
-        - name: Vlan_20
-          permit_network: 10.10.20.0
-          permit_wildcard: 0.0.0.255
-        - name: vlan_30
-          permit_network: 10.10.30.0
-          permit_wildcard: 0.0.0.255
+    os_type: fortinet
+
+
+# routers:
+#   - name: EDGE-RTR
+#     mgmt_ip: 10.10.10.254
+#     interfaces:
+#     - name: GigabitEthernet0/0
+#       ip_address: 10.0.0.1
+#       subnet_mask: 255.255.255.252
+#       description: "DOWNLINK-TO-DWS-01-G0/0"
+#     - name: GigabitEthernet0/1
+#       ip_address: 10.0.0.5
+#       subnet_mask: 255.255.255.252
+#       description: "DOWNLINK-TO-DSW-02-G0/1"
+#     - name: GigabitEthernet0/2
+#       ip_address: dhcp
+#       description: "WAN-INTERNET-EDGE"
+#     static_routes:
+#       - network: 0.0.0.0
+#         mask: 0.0.0.0
+#         next_hop: dhcp
+#         name: "DEFAULT-ROUTE-IPS"
+#     ospf:
+#       process_id: 1
+#       router_id: 3.3.3.3
+#       networks:
+#         - ip: 10.0.0.0
+#           wildcard: 0.0.0.3
+#           area: 0
+#         - ip: 10.0.0.4
+#           wildcard: 0.0.0.3
+#           area: 0
+#       default_information_originate: true
+#     nat:
+#       inside_interfaces:
+#         - GigabitEthernet0/0
+#         - GigabitEthernet0/1
+#       outside_interfaces:
+#         - GigabitEthernet0/2
+#       acl_name: ACL-NAT-PERMIT
+#       networks_permited:
+#         - name: Vlan_20
+#           permit_network: 10.10.20.0
+#           permit_wildcard: 0.0.0.255
+#         - name: vlan_30
+#           permit_network: 10.10.30.0
+#           permit_wildcard: 0.0.0.255

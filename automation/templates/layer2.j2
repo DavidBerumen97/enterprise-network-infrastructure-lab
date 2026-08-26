@@ -35,6 +35,9 @@ interface {{ trunk.interface }}
  switchport mode trunk
  switchport trunk native vlan {{ trunk.native_vlan }}
  switchport trunk allowed vlan {{ trunk.allowed_vlans }}
+ {% if trunk.dhcp_snooping_trust %}
+ ip dhcp snooping trust
+ {% endif %}
  no shutdown
 exit
 {% endfor %}
@@ -46,5 +49,22 @@ interface {{ port.interface }}
  switchport access vlan {{ port.vlan }}
  spanning-tree portfast
  no shutdown
+ {% if port.port_security %}
+ switchport port-security
+ switchport port-security violation {{ port.port_security.violation }}
+ {% if port.port_security.enabled %}
+ switchport port-security mac-address sticky
+ {% endif %}
+ switchport port-security maximum {{ port.port_security.max_address_mac }}
+ {% endif %}
+ {% if port.dhcp_snooping_trust %}
+ ip dhcp snooping trust
+ {% endif %}
 exit
 {% endfor %}
+
+{% if switch.dhcp_snooping %}
+ip dhcp snooping
+ip dhcp snooping vlan {{ switch.dhcp_snooping.vlans }}
+no ip dhcp snooping information option
+{% endif %}
