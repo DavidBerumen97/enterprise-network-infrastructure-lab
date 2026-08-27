@@ -12,11 +12,6 @@ OUTPUT_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "configs", "running"))
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-# Admin keys
-SSH_USER = "admin"
-SSH_PASS = "AdminPass123!"
-ENABLE_PASS = "Cisco123!"
-
 def load_switches():
     """Load devices from yaml file"""
     if not os.path.exists(DATA_FILE):
@@ -46,26 +41,44 @@ def fetch_running_config(device):
     """SSH CONNECTION"""
     name = device["name"]
     ip = device["mgmt_ip"]
+    os_type = device["os_type"]
+
+    device_params = {}
 
     print(f"\n" + "=" * 55)
-    print(f"[*] SSH... {name} ({ip})...")
+    print(f" SSH... {name} ({ip})...")
+    ENABLE_PASS = "Cisco123!"
+
+    if os_type == "cisco_ios":
+        device_params["secret"] = ENABLE_PASS
+        SSH_USER = "admin"
+        SSH_PASS = "AdminPass123!"
+    elif os_type == "fortinet":
+        SSH_USER = "admin"
+        SSH_PASS = "admin123"
+
 
     device_params = {
-        "device_type": "cisco_ios",
+        "device_type": os_type,
         "host": ip,
         "username": SSH_USER,
         "password": SSH_PASS,
-        "secret": ENABLE_PASS,
         "timeout": 30,
     }
 
     try:
         connection = ConnectHandler(**device_params)
-        connection.enable()
-        print(f"[+] Authenticating. Reading 'show running-config'...")
+
+        if os_type == "cisco_ios":
+            connection.enable()
+            cmd = "show running-config"
+        elif os_type == "fortinet":
+            cmd = "show full-configuration"    
+
+        print(f"Authenticating. Reading {cmd}...")
 
         
-        running_config = connection.send_command("show running-config")
+        running_config = connection.send_command(cmd)
         connection.disconnect()
 
         # Save on local file
@@ -73,23 +86,23 @@ def fetch_running_config(device):
         with open(output_file, "w") as f:
             f.write(running_config)
 
-        print(f"[✔] Configuration {name} save it on:")
+        print(f"Configuration {name} save it on:")
         print(f"    -> {output_file}")
         return running_config
 
     except NetmikoTimeoutException:
-        print(f"[✘] ERROR: Timeout {name} ({ip}).")
+        print(f"!!! ERROR: Timeout {name} ({ip}).")
         return None
     except NetmikoAuthenticationException:
-        print(f"[✘] ERROR: Authentication {name} ({ip}).")
+        print(f"!!! ERROR: Authentication {name} ({ip}).")
         return None
     except Exception as e:
-        print(f"[✘] ERROR: Unexpected {name}: {e}")
+        print(f"!!! ERROR: Unexpected {name}: {e}")
         return None
 
 def main():
     parser = argparse.ArgumentParser(description="Show running-config on a selected device")
-    parser.add_argument("-d", "--device", help="Switch name (eg. DSW-01) o 'all'", default=None)
+    parser.add_argument("-d", "--device", help="Switch name o 'all'", default=None)
     parser.add_argument("-p", "--print", help="Show config on terminal", action="store_true")
     args = parser.parse_args()
 
@@ -124,11 +137,11 @@ def main():
                 print("\n" + "-" * 20 + f" [ {matched['name']} RUNNING CONFIG ] " + "-" * 20)
                 print(config)
         else:
-            print(f"\n[!] ERROR: '{target}' not on inventary.")
+            print(f"\n!!! ERROR: '{target}' not on inventary.")
             print(f"Valid options: {', '.join(valid_names)}")
             sys.exit(1)
 
-    print("\n[✔] !!!Process Succesful.")
+    print("\n !!!Process Complete.")
 
 if __name__ == "__main__":
     main()

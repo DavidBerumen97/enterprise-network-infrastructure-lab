@@ -24,6 +24,8 @@ interface range {{ ec.interfaces | join(', ') }}
  switchport trunk encapsulation dot1q
  switchport mode trunk
  switchport trunk native vlan 99
+ ip dhcp snooping trust
+ ip arp inspection trust
  channel-group {{ ec.group }} mode {{ ec.mode }}
  no shutdown
 exit
@@ -37,6 +39,9 @@ interface {{ trunk.interface }}
  switchport trunk allowed vlan {{ trunk.allowed_vlans }}
  {% if trunk.dhcp_snooping_trust %}
  ip dhcp snooping trust
+ {% endif %}
+ {% if trunk.dai %}
+ ip arp inspection trust
  {% endif %}
  no shutdown
 exit
@@ -60,6 +65,9 @@ interface {{ port.interface }}
  {% if port.dhcp_snooping_trust %}
  ip dhcp snooping trust
  {% endif %}
+ {% if port.dai %}
+ ip arp inspection trust
+ {% endif %}
 exit
 {% endfor %}
 
@@ -67,4 +75,9 @@ exit
 ip dhcp snooping
 ip dhcp snooping vlan {{ switch.dhcp_snooping.vlans }}
 no ip dhcp snooping information option
+{% endif %}
+
+{% if switch.dai %}
+ip arp inspection vlan {{ switch.dai.vlans }}
+ip arp inspection  validate src-mac ip
 {% endif %}
